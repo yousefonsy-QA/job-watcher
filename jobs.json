@@ -10123,5 +10123,26 @@
     "scouted_date": "2026-12-05",
     "record_file": "",
     "notes": "JD min 3 years. Remote. "
+  },
+  {
+    "watcher_id": "4498869468",
+    "job_id": "cntxtai_4498869468",
+    "job_title": "Senior QA Engineer",
+    "company": "CNTXT AI",
+    "location": "Abu Dhabi, Abu Dhabi Emirate, United Arab Emirates",
+    "posted_at": "2026-12-05T06:47",
+    "job_url": "https://ae.linkedin.com/jobs/view/senior-qa-engineer-at-cntxt-ai-4498869468",
+    "alt_url": "",
+    "source": "LinkedIn (watcher)",
+    "employment_type": "Full-time",
+    "status": "SKIPPED",
+    "match_score": "N/A",
+    "opportunity_score": "N/A",
+    "wishlist": "No",
+    "salary": "UNKNOWN",
+    "easy_apply": "UNKNOWN",
+    "scouted_date": "2026-12-05",
+    "record_file": "",
+    "notes": "SKIP (watcher): not remote (remote-only country). Be among the first 25 applicants"
   }
 ]
