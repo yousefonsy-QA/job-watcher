@@ -10165,5 +10165,26 @@
     "scouted_date": "2026-12-05",
     "record_file": "",
     "notes": "SKIP (watcher): non-software domain. Be among the first 25 applicants"
+  },
+  {
+    "watcher_id": "4488920630",
+    "job_id": "eaton_4488920630",
+    "job_title": "Test Engineer - PCBA",
+    "company": "Eaton",
+    "location": "Dubai, Dubai, United Arab Emirates",
+    "posted_at": "2026-12-05T11:12",
+    "job_url": "https://ae.linkedin.com/jobs/view/test-engineer-pcba-at-eaton-4488920630",
+    "alt_url": "",
+    "source": "LinkedIn (watcher)",
+    "employment_type": "Full-time",
+    "status": "SKIPPED",
+    "match_score": "N/A",
+    "opportunity_score": "N/A",
+    "wishlist": "No",
+    "salary": "UNKNOWN",
+    "easy_apply": "UNKNOWN",
+    "scouted_date": "2026-12-05",
+    "record_file": "",
+    "notes": "SKIP (watcher): not remote (remote-only country). 154 applicants"
   }
 ]
