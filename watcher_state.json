@@ -1,7 +1,7 @@
 {
-  "boards_last_fetch": "2026-12-06T23:00",
+  "boards_last_fetch": "2026-12-07T00:00",
   "health": {
-    "bad_streak": 6,
+    "bad_streak": 7,
     "alerted_at": "2026-12-06T23:45",
     "alerted_kinds": [
       "Could not read remote bo",
