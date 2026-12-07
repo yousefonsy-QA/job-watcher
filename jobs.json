@@ -10690,5 +10690,26 @@
     "scouted_date": "2026-12-07",
     "record_file": "",
     "notes": "SKIP (watcher): not remote (remote-only country). Be among the first 25 applicants"
+  },
+  {
+    "watcher_id": "remoteok:1138679",
+    "job_id": "cfraresearch_oteok1138679",
+    "job_title": "Quality Assurance Engineer (Enterprise Solutions)",
+    "company": "CFRA Research",
+    "location": "Asia",
+    "posted_at": "2026-12-06T17:40",
+    "job_url": "https://remoteOK.com/remote-jobs/remote-quality-assurance-engineer-enterprise-solutions-cfra-research-1138679",
+    "alt_url": "",
+    "source": "Remote OK (watcher)",
+    "employment_type": "UNKNOWN",
+    "status": "SKIPPED",
+    "match_score": "N/A",
+    "opportunity_score": "N/A",
+    "wishlist": "No",
+    "salary": "UNKNOWN",
+    "easy_apply": "UNKNOWN",
+    "scouted_date": "2026-12-07",
+    "record_file": "",
+    "notes": "SKIP (watcher): remote only for Asia. Remote. "
   }
 ]
