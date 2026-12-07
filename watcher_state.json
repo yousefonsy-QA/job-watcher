@@ -1,9 +1,12 @@
 {
-  "boards_last_fetch": "2026-12-07T14:00",
+  "boards_last_fetch": "2026-12-07T15:00",
   "health": {
-    "bad_streak": 2,
-    "alerted_at": null,
-    "alerted_kinds": []
+    "bad_streak": 3,
+    "alerted_at": "2026-12-07T15:00",
+    "alerted_kinds": [
+      "Could not read remote bo",
+      "LinkedIn answered only 2"
+    ]
   },
   "local_heartbeat_utc": "2026-10-22T16:06+00:00"
 }
