@@ -538,7 +538,8 @@ def run(dry_run: bool):
     now = now_cairo()
 
     candidates = {}
-    for job in linkedin_jobs(cfg) + board_jobs(cfg, {} if dry_run else state, now):
+    boards = board_jobs(cfg, {} if dry_run else state, now)  # first: a LinkedIn rate limit stops all requests
+    for job in linkedin_jobs(cfg) + boards:
         if job["id"] in seen or job["id"] in candidates:
             continue
         if job["posted"] and now - job["posted"] > timedelta(hours=cfg["boards_max_age_hours"]):

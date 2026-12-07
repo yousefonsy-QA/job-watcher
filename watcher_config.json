@@ -4,7 +4,7 @@
   "delay_seconds": 3,
   "local_active_minutes": 25,
   "health": {
-    "alert_after_bad_runs": 3,
+    "alert_after_bad_runs": 5,
     "remind_every_hours": 12,
     "min_answered_ratio": 0.5
   },

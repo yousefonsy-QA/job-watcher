@@ -67,20 +67,21 @@ class Health(unittest.TestCase):
     def step(self, problems, minutes):
         w.update_health(self.state, problems, CFG, self.t0 + w.timedelta(minutes=minutes), self.sent.append)
 
-    def test_alert_after_three_bad_runs_then_quiet_then_recovery(self):
+    def test_alert_after_five_bad_runs_then_quiet_then_recovery(self):
         block = ["LinkedIn answered only 1/5 searches (rate limit or block)"]
-        self.step(block, 0); self.step(block, 30)
-        self.assertEqual(self.sent, [])                      # 2 bad runs: no alert yet
-        self.step(block, 60)
-        self.assertEqual(len(self.sent), 1)                  # 3rd bad run: alert
-        self.assertIn("3 runs in a row", self.sent[0])
-        self.step(block, 90); self.step(block, 120)
+        for m in (0, 30, 60, 90):
+            self.step(block, m)
+        self.assertEqual(self.sent, [])                      # 4 bad runs: no alert yet
+        self.step(block, 120)
+        self.assertEqual(len(self.sent), 1)                  # 5th bad run: alert
+        self.assertIn("5 runs in a row", self.sent[0])
+        self.step(block, 150); self.step(block, 180)
         self.assertEqual(len(self.sent), 1)                  # no spam every run
-        self.step(block, 60 + 12 * 60)
+        self.step(block, 120 + 12 * 60)
         self.assertEqual(len(self.sent), 2)                  # reminder after 12 hours
-        self.step([], 60 + 12 * 60 + 30)
+        self.step([], 120 + 12 * 60 + 30)
         self.assertIn("back to normal", self.sent[-1])       # recovery message
-        self.step([], 60 + 12 * 60 + 60)
+        self.step([], 120 + 12 * 60 + 60)
         self.assertEqual(len(self.sent), 3)                  # only once
 
     def test_one_bad_run_is_ignored(self):
@@ -90,9 +91,9 @@ class Health(unittest.TestCase):
 
     def test_new_kind_of_problem_alerts_immediately(self):
         block = ["LinkedIn answered only 1/5 searches (rate limit or block)"]
-        for m in (0, 30, 60):
+        for m in (0, 30, 60, 90, 120):
             self.step(block, m)
-        self.step(block + ["Could not read remote board feed: wwr"], 90)
+        self.step(block + ["Could not read remote board feed: wwr"], 150)
         self.assertEqual(len(self.sent), 2)
 
     def test_run_problems(self):

@@ -23,7 +23,7 @@ Skipped jobs are still recorded in `jobs.json` with the reason.
 
 ## Health alerts
 Silence should mean "no new jobs", not "the watcher is broken". The watcher sends a Telegram alert when:
-- **3 runs in a row** could not really check: LinkedIn answered fewer than half of the searches
+- **5 runs in a row** could not really check: LinkedIn answered fewer than half of the searches
   (rate limit / block), LinkedIn pages loaded but could not be read (layout changed), or a remote
   board feed could not be read;
 - **a run fails** (script error or self-check tests failed) — alerted right away.
