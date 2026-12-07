@@ -1,7 +1,7 @@
 {
-  "boards_last_fetch": "2026-12-07T23:00",
+  "boards_last_fetch": "2026-12-08T00:00",
   "health": {
-    "bad_streak": 2,
+    "bad_streak": 0,
     "alerted_at": null,
     "alerted_kinds": []
   },
