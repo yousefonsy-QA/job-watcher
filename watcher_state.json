@@ -1,9 +1,11 @@
 {
   "boards_last_fetch": "2026-12-08T07:00",
   "health": {
-    "bad_streak": 4,
-    "alerted_at": null,
-    "alerted_kinds": []
+    "bad_streak": 5,
+    "alerted_at": "2026-12-08T07:30",
+    "alerted_kinds": [
+      "LinkedIn answered only 2"
+    ]
   },
   "local_heartbeat_utc": "2026-10-22T16:06+00:00"
 }
