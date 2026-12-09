@@ -10,7 +10,7 @@ every 15 minutes (GitHub may stretch that to ~30 minutes at busy times).
 | LinkedIn (public job search, last 3 hours — already-seen jobs are never re-sent) | Egypt: any workplace. KSA, UAE, Qatar, Kuwait: **remote only** (read from the posting text — LinkedIn's public pages ignore the remote filter) |
 | [Remote OK](https://remoteok.com), [We Work Remotely](https://weworkremotely.com), [Remotive](https://remotive.com) | Remote QA jobs open worldwide / EMEA / Middle East / Africa / Egypt, posted in the last 72 hours. Checked once an hour. Remotive's API delays jobs by 24 hours. |
 
-Wuzzuf and Bayt block automated requests, so they are not included.
+Wuzzuf and Bayt block automated requests, so their sites are not read. Instead, Wuzzuf's job emails (a weekly newsletter) arrive in a Gmail inbox kept for this, and the watcher reads that inbox over IMAP once an hour, read-only (`WUZZUF_IMAP_USER` / `WUZZUF_IMAP_PASSWORD`: a Gmail app password). These jobs have no description, so the years filter cannot apply to them.
 
 ## Filters (`watcher_config.json`)
 - Minimum required experience above `max_years` (4) → skipped

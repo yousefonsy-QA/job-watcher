@@ -8,6 +8,8 @@ Every run:
      Countries marked remote_only (Gulf) keep only postings that say they are remote.
   2. Remote boards (RemoteOK, We Work Remotely, Remotive), at most once per
      `boards_every_minutes`: keep QA jobs open to candidates in Egypt / worldwide.
+     Same schedule: Wuzzuf's job emails (weekly newsletter) in the watcher's own Gmail, read
+     over IMAP without changing anything there (Wuzzuf's site blocks automated requests).
   3. Filter: QA title, excluded titles/domains, nationals-only, mandatory foreign
      language, minimum required years <= max_years.
   4. Send eligible jobs to Telegram; record every new job in jobs.json.
@@ -24,7 +26,9 @@ Usage:
 Settings: watcher_config.json. Secrets: environment variables (GitHub Actions secrets)
 or .env in this folder (git-ignored).
 """
+import email
 import html
+import imaplib
 import json
 import os
 import re
@@ -105,7 +109,7 @@ def log(msg: str):
 
 
 def load_env() -> dict:
-    env = {k: v for k, v in os.environ.items() if k.startswith("TELEGRAM_")}
+    env = {k: v for k, v in os.environ.items() if k.startswith(("TELEGRAM_", "WUZZUF_IMAP_"))}
     if ENV_FILE.exists():
         for line in ENV_FILE.read_text(encoding="utf-8").splitlines():
             if "=" in line and not line.strip().startswith("#"):
@@ -350,7 +354,72 @@ def remotive_jobs() -> list[dict]:
     return jobs
 
 
-def board_jobs(cfg: dict, state: dict, now: datetime) -> list[dict]:
+WUZZUF_JOB_LINK = re.compile(r"wuzzuf\.net/jobs/p/([A-Za-z0-9]+)-([A-Za-z0-9-]+)")
+
+
+def wuzzuf_email_jobs(env: dict, cfg: dict) -> list[dict] | None:
+    """Jobs linked from Wuzzuf's emails of the last `wuzzuf_email_days` days, read-only (nothing is
+    marked read or moved). [] when the mailbox is not set up; None when it could not be read."""
+    user, password = env.get("WUZZUF_IMAP_USER"), env.get("WUZZUF_IMAP_PASSWORD")
+    if not (user and password):
+        return []
+    since = (datetime.now(timezone.utc) - timedelta(days=cfg["wuzzuf_email_days"])).strftime("%d-%b-%Y")
+    messages = []
+    try:
+        with imaplib.IMAP4_SSL("imap.gmail.com", timeout=30) as box:
+            box.login(user, password.replace(" ", ""))
+            box.select('"[Gmail]/All Mail"', readonly=True)  # also finds mail Gmail filed under a tab
+            _, found = box.search(None, f'(FROM "wuzzuf" SINCE {since})')
+            for num in found[0].split():
+                _, parts = box.fetch(num, "(BODY.PEEK[])")
+                messages.append(email.message_from_bytes(parts[0][1]))
+    except (imaplib.IMAP4.error, OSError) as e:
+        log(f"wuzzuf_email: could not read the mailbox ({e})")
+        return None
+    jobs = {}
+    for msg in messages:
+        found = wuzzuf_email_parse(msg)
+        if not found:
+            log(f"wuzzuf_email: no job links in \"{msg.get('Subject', '')}\" (layout changed, or not a job email)")
+        for job in found:
+            jobs.setdefault(job["id"], job)
+    return list(jobs.values())
+
+
+def wuzzuf_email_parse(msg: email.message.Message) -> list[dict]:
+    """Job links in one email. Title: the longest link text that is part of the job's URL slug
+    (so 'View job' / 'Apply' buttons are ignored); the whole slug when there is none.
+    Job pages are not fetched (blocked), so there is no description: years are 'not stated'."""
+    body = ""
+    for part in msg.walk():
+        if part.get_content_type() in ("text/html", "text/plain") and not part.is_multipart():
+            payload = part.get_payload(decode=True) or b""
+            body += payload.decode(part.get_content_charset() or "utf-8", "replace") + "\n"
+    try:
+        posted = to_cairo(parsedate_to_datetime(msg["Date"]))
+    except (TypeError, ValueError):
+        posted = None
+    links = re.findall(r'<a\b[^>]*?href="([^"]+)"[^>]*>(.*?)</a>', body, re.S | re.I)
+    links += [(url, "") for url in re.findall(r'https?://\S+', body)]  # plain-text part / bare links
+    jobs: dict[str, dict] = {}
+    for href, text in links:
+        m = WUZZUF_JOB_LINK.search(urllib.parse.unquote(html.unescape(href)))  # also inside tracking links
+        if not m:
+            continue
+        job_id, slug = m.groups()
+        job = jobs.setdefault(job_id, new_job(
+            id=f"wuzzuf:{job_id}", source="Wuzzuf (email)", url=f"https://wuzzuf.net/jobs/p/{job_id}-{slug}",
+            title=slug.replace("-", " "), location="Egypt", posted=posted, text=""))
+        title = re.sub(r"\s+", " ", strip_tags(text)).strip()
+        in_slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+        if in_slug and in_slug in slug.lower() and (job.get("named") is None or len(title) > len(job["title"])):
+            job["title"], job["named"] = title, True
+    for job in jobs.values():
+        job.pop("named", None)
+    return list(jobs.values())
+
+
+def board_jobs(cfg: dict, state: dict, now: datetime, env: dict | None = None) -> list[dict]:
     """Remote boards change slowly: fetch them at most every `boards_every_minutes`."""
     last = state.get("boards_last_fetch")
     if last and now - datetime.fromisoformat(last) < timedelta(minutes=cfg["boards_every_minutes"]):
@@ -369,6 +438,11 @@ def board_jobs(cfg: dict, state: dict, now: datetime) -> list[dict]:
             BOARD_ISSUES.append(name)
         jobs += found
         time.sleep(cfg["delay_seconds"])
+    if "wuzzuf_email" in cfg["boards"]:
+        found = wuzzuf_email_jobs(env or {}, cfg)
+        if found is None:  # most hours bring no new email, so only a failed login counts as a problem
+            BOARD_ISSUES.append("wuzzuf_email")
+        jobs += found or []
     return jobs
 
 
@@ -534,7 +608,7 @@ def format_message(job: dict) -> str:
     posted = f" ({job['posted']:%H:%M})" if job["posted"] else ""
     extra = f" · {html.escape(job['applicants'])}" if job["applicants"] else ""
     return (f"🆕 <b>{html.escape(job['title'])}</b>\n"
-            f"🏢 {html.escape(job['company'])}\n"
+            f"🏢 {html.escape(job['company'] or '—')}\n"
             f"📍 {html.escape(job['location'] or 'Anywhere')} · {where}\n"
             f"🕒 {html.escape(job['ago'] or 'just now')}{posted}\n"
             f"🎯 {yrs}{extra}\n"
@@ -573,7 +647,7 @@ def run(dry_run: bool):
     now = now_cairo()
 
     candidates = {}
-    boards = board_jobs(cfg, {} if dry_run else state, now)  # first: a LinkedIn rate limit stops all requests
+    boards = board_jobs(cfg, {} if dry_run else state, now, env)  # first: a LinkedIn rate limit stops all requests
     for job in linkedin_jobs(cfg, {} if dry_run else state) + boards:
         if job["id"] in seen or job["id"] in candidates:
             continue
