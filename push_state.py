@@ -58,6 +58,11 @@ def merge(ours: dict, theirs: dict) -> dict:
         values = [v for v in (state.get(key), our_state.get(key)) if v]
         if values:
             state[key] = max(values)  # same ISO format on both sides, so string order is time order
+    fetched = dict(state.get("linkedin_last_fetch") or {})
+    for loc, when in (our_state.get("linkedin_last_fetch") or {}).items():
+        fetched[loc] = max(when, fetched.get(loc, when))
+    if fetched:
+        state["linkedin_last_fetch"] = fetched
     if "health" in our_state:
         state["health"] = our_state["health"]  # this run is the newest one
     merged["watcher_state.json"] = state

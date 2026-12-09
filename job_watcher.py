@@ -1,8 +1,10 @@
 """Watch job boards for new Software QA jobs and send them to Telegram. No AI, no tokens.
 
 Every run:
-  1. LinkedIn: one OR search per country for jobs posted in the last `window_seconds` (3 hours),
-     so runs that GitHub delayed or LinkedIn refused leave no gaps (seen jobs are never re-sent).
+  1. LinkedIn: one OR search per country, each at most every `every_minutes` (Egypt every run,
+     Gulf hourly) to keep the request count low. The time window reaches back to that country's
+     last answered search (+15 min), so runs that GitHub delayed or LinkedIn refused leave no gaps
+     (seen jobs are never re-sent). The first 429 stops all LinkedIn requests for the run.
      Countries marked remote_only (Gulf) keep only postings that say they are remote.
   2. Remote boards (RemoteOK, We Work Remotely, Remotive), at most once per
      `boards_every_minutes`: keep QA jobs open to candidates in Egypt / worldwide.
@@ -134,27 +136,27 @@ def laptop_active(state: dict, cfg: dict) -> bool:
 
 
 RUN_DEADLINE = time.monotonic() + 9 * 60  # stop well before the 15-minute schedule / job timeout
-RATE_LIMITED = {"streak": 0}              # consecutive 429s; LinkedIn is refusing us when this grows
+LINKEDIN_BLOCKED = [False]                # LinkedIn answered 429: no more LinkedIn requests this run
 
 
 def out_of_time() -> bool:
-    return time.monotonic() > RUN_DEADLINE or RATE_LIMITED["streak"] >= 4
+    return time.monotonic() > RUN_DEADLINE
 
 
 def http_get(url: str, retries: int = 2) -> str | None:
+    linkedin = "linkedin.com" in url
     for _ in range(retries):
-        if out_of_time():
+        if out_of_time() or (linkedin and LINKEDIN_BLOCKED[0]):
             return None
         try:
             req = urllib.request.Request(url, headers=HEADERS)
             with urllib.request.urlopen(req, timeout=20) as r:
-                RATE_LIMITED["streak"] = 0
                 return r.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
-            if e.code == 429:  # rate limited: short back-off; give up the run if it keeps happening
-                RATE_LIMITED["streak"] += 1
-                time.sleep(15)
-                continue
+            if e.code == 429:  # rate limited: more requests only make it worse; stop asking this run
+                if linkedin:
+                    LINKEDIN_BLOCKED[0] = True
+                return None
             if e.code in (400, 403, 404, 410):
                 return None
         except (urllib.error.URLError, TimeoutError):
@@ -188,21 +190,54 @@ PARSE_ISSUES: list[str] = []   # pages that loaded but could not be read (site l
 BOARD_ISSUES: list[str] = []   # remote boards whose feed could not be read
 
 
-def linkedin_jobs(cfg: dict) -> list[dict]:
-    jobs = []
+FIRST_WINDOW_SECONDS = 3 * 3600  # a country with no answered search on record yet
+
+
+def due_searches(cfg: dict, state: dict, now: datetime) -> list[tuple[dict, int]]:
+    """(search, window_seconds) for each country due this run.
+
+    A country is due when `every_minutes` passed since its last answered search (5 min slack for
+    schedule jitter). Its window covers the time since then plus 15 minutes, never less than
+    `window_seconds` nor more than `max_window_seconds`."""
+    last_ok = state.get("linkedin_last_fetch") or {}
+    due = []
     for target in cfg["searches"]:
-        for j in linkedin_search(cfg["query"], target["location"], cfg["window_seconds"]):
+        last = last_ok.get(target["location"])
+        if not last:
+            due.append((target, FIRST_WINDOW_SECONDS))
+            continue
+        elapsed = (now - datetime.fromisoformat(last)).total_seconds()
+        if elapsed < (target.get("every_minutes", 0) - 5) * 60:
+            continue
+        window = min(max(cfg["window_seconds"], int(elapsed) + 900), cfg["max_window_seconds"])
+        due.append((target, window))
+    return due
+
+
+def linkedin_jobs(cfg: dict, state: dict) -> list[dict]:
+    now = datetime.now(timezone.utc)
+    last_ok = state.setdefault("linkedin_last_fetch", {})
+    jobs = []
+    for target, window in due_searches(cfg, state, now):
+        found = linkedin_search(cfg["query"], target["location"], window, cfg["max_pages"])
+        if found is None:
+            continue  # not answered: stays due, and the next window reaches back to the last answer
+        last_ok[target["location"]] = now.isoformat(timespec="minutes")
+        for j in found:
             j["remote_only"] = target["remote_only"]
             jobs.append(j)
         time.sleep(cfg["delay_seconds"])
     return jobs
 
 
-def linkedin_search(query: str, location: str, window_seconds: int, max_pages: int = 3) -> list[dict]:
-    """All titles in one OR query; follows pages while LinkedIn returns full pages."""
+def linkedin_search(query: str, location: str, window_seconds: int, max_pages: int) -> list[dict] | None:
+    """All titles in one OR query; follows pages while LinkedIn returns full pages.
+    None when the first page was not answered."""
     jobs = []
-    for _ in range(max_pages):
+    for page in range(max_pages):
         batch = linkedin_search_page(query, location, window_seconds, start=len(jobs))
+        if batch is None:
+            return None if page == 0 else jobs
         jobs += batch
         if len(batch) < 10:
             break
@@ -210,14 +245,14 @@ def linkedin_search(query: str, location: str, window_seconds: int, max_pages: i
     return jobs
 
 
-def linkedin_search_page(query: str, location: str, window_seconds: int, start: int) -> list[dict]:
+def linkedin_search_page(query: str, location: str, window_seconds: int, start: int) -> list[dict] | None:
     q = urllib.parse.urlencode({"keywords": query, "location": location,
                                 "f_TPR": f"r{window_seconds}", "sortBy": "DD", "start": start})
     SEARCHES_MADE[0] += 1
     page = http_get(f"{LINKEDIN_SEARCH}?{q}")
     if not page:
         FAILED_SEARCHES.append(f"LinkedIn {location} (start {start})")
-        return []
+        return None
     jobs = []
     for card in page.split("<li")[1:]:
         m = re.search(r'href="([^"]*?/jobs/view/[^"?]*?-(\d{8,}))', card)
@@ -539,7 +574,7 @@ def run(dry_run: bool):
 
     candidates = {}
     boards = board_jobs(cfg, {} if dry_run else state, now)  # first: a LinkedIn rate limit stops all requests
-    for job in linkedin_jobs(cfg) + boards:
+    for job in linkedin_jobs(cfg, {} if dry_run else state) + boards:
         if job["id"] in seen or job["id"] in candidates:
             continue
         if job["posted"] and now - job["posted"] > timedelta(hours=cfg["boards_max_age_hours"]):
@@ -610,7 +645,8 @@ def run(dry_run: bool):
     if sent or skipped:
         save_json(JOBS_FILE, jobs)
     total = SEARCHES_MADE[0]
-    note = " — stopped early: LinkedIn rate limit / time limit" if out_of_time() else ""
+    note = (" — stopped early: LinkedIn rate limit" if LINKEDIN_BLOCKED[0] else
+            " — stopped early: time limit" if out_of_time() else "")
     log(f"checked {len(candidates)} new listings: {sent} sent to Telegram, {skipped} skipped "
         f"({total - len(FAILED_SEARCHES)}/{total} LinkedIn searches answered){note}")
     if problems:

@@ -121,17 +121,58 @@ class DualRunner(unittest.TestCase):
         ours = {"watcher_seen.json": ["1", "2", "3"],
                 "jobs.json": [{"watcher_id": "2"}, {"watcher_id": "3"}],
                 "watcher_state.json": {"local_heartbeat_utc": "2026-10-14T11:00+00:00",
-                                       "boards_last_fetch": "2026-10-14T13:00", "health": {"bad_streak": 0}}}
+                                       "boards_last_fetch": "2026-10-14T13:00", "health": {"bad_streak": 0},
+                                       "linkedin_last_fetch": {"Egypt": "2026-10-14T11:00+00:00",
+                                                               "Qatar": "2026-10-14T09:00+00:00"}}}
         theirs = {"watcher_seen.json": ["1", "2", "9"],
                   "jobs.json": [{"watcher_id": "2"}, {"watcher_id": "9"}],
                   "watcher_state.json": {"local_heartbeat_utc": "2026-10-14T10:30+00:00",
-                                         "boards_last_fetch": "2026-10-14T13:30", "health": {"bad_streak": 2}}}
+                                         "boards_last_fetch": "2026-10-14T13:30", "health": {"bad_streak": 2},
+                                         "linkedin_last_fetch": {"Egypt": "2026-10-14T10:30+00:00",
+                                                                 "Qatar": "2026-10-14T10:00+00:00"}}}
         m = push_state.merge(ours, theirs)
         self.assertEqual(m["watcher_seen.json"], ["1", "2", "3", "9"])
         self.assertEqual([j["watcher_id"] for j in m["jobs.json"]], ["2", "9", "3"])
         self.assertEqual(m["watcher_state.json"]["local_heartbeat_utc"], "2026-10-14T11:00+00:00")
         self.assertEqual(m["watcher_state.json"]["boards_last_fetch"], "2026-10-14T13:30")
         self.assertEqual(m["watcher_state.json"]["health"], {"bad_streak": 0})
+        self.assertEqual(m["watcher_state.json"]["linkedin_last_fetch"],
+                         {"Egypt": "2026-10-14T11:00+00:00", "Qatar": "2026-10-14T10:00+00:00"})
+
+
+class LinkedInRequests(unittest.TestCase):
+    def test_due_searches_and_windows(self):
+        now = w.datetime(2026, 12, 9, 12, 0, tzinfo=w.timezone.utc)
+        ago = lambda m: (now - w.timedelta(minutes=m)).isoformat(timespec="minutes")
+        gulf = [t["location"] for t in CFG["searches"] if t.get("every_minutes")]
+        state = {"linkedin_last_fetch": {"Egypt": ago(15), **{g: ago(20) for g in gulf}}}
+        due = w.due_searches(CFG, state, now)
+        self.assertEqual([(t["location"], win) for t, win in due], [("Egypt", CFG["window_seconds"])])
+        state["linkedin_last_fetch"].update({g: ago(58) for g in gulf})  # within the 5-minute slack
+        due = dict((t["location"], win) for t, win in w.due_searches(CFG, state, now))
+        self.assertEqual(set(due), {"Egypt", *gulf})
+        self.assertEqual(due[gulf[0]], 58 * 60 + 900)
+        state["linkedin_last_fetch"]["Egypt"] = ago(5 * 24 * 60)  # long outage: capped window
+        self.assertEqual(dict((t["location"], win) for t, win in w.due_searches(CFG, state, now))["Egypt"],
+                         CFG["max_window_seconds"])
+        self.assertTrue(all(win == w.FIRST_WINDOW_SECONDS for _, win in w.due_searches(CFG, {}, now)))
+
+    def test_first_429_stops_linkedin_only(self):
+        calls = []
+        def refuse(req, timeout):
+            calls.append(req.full_url)
+            raise w.urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", {}, None)
+        real, w.urllib.request.urlopen = w.urllib.request.urlopen, refuse
+        try:
+            w.LINKEDIN_BLOCKED[0] = False
+            self.assertIsNone(w.http_get(w.LINKEDIN_JOB.format(1)))
+            self.assertTrue(w.LINKEDIN_BLOCKED[0])
+            self.assertIsNone(w.http_get(w.LINKEDIN_JOB.format(2)))
+            self.assertEqual(len(calls), 1)  # no retry, and no second LinkedIn request
+            self.assertIsNone(w.http_get(w.REMOTEOK_API))
+            self.assertEqual(len(calls), 2)  # other sources still asked
+        finally:
+            w.urllib.request.urlopen, w.LINKEDIN_BLOCKED[0] = real, False
 
 
 if __name__ == "__main__":
