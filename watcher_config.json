@@ -40,10 +40,8 @@
   "boards": [
     "remoteok",
     "wwr",
-    "remotive",
-    "wuzzuf_email"
+    "remotive"
   ],
-  "wuzzuf_email_days": 7,
   "boards_every_minutes": 60,
   "boards_max_age_hours": 72,
   "remote_regions_ok": "worldwide|anywhere|global|emea|middle east|\\bmena\\b|africa|egypt|cairo|\\barab|\\bgcc\\b|^\\s*remote\\s*$",

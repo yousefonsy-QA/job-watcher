@@ -175,43 +175,5 @@ class LinkedInRequests(unittest.TestCase):
             w.urllib.request.urlopen, w.LINKEDIN_BLOCKED[0] = real, False
 
 
-class WuzzufEmail(unittest.TestCase):
-    def mail(self, html_body, text_body=None):
-        from email.message import EmailMessage
-        msg = EmailMessage()
-        msg["From"], msg["Subject"] = "WUZZUF <jobs@wuzzuf.net>", "New jobs for you"
-        msg["Date"] = "Wed, 09 Dec 2026 10:00:00 +0000"
-        msg.set_content(text_body or "see html")
-        msg.add_alternative(html_body, subtype="html")
-        return msg
-
-    def test_links_titles_and_tracking(self):
-        tracked = w.urllib.parse.quote("https://wuzzuf.net/jobs/p/Ab12Cd-Software-Tester-Acme-Cairo-Egypt?o=1", safe="")
-        body = (
-            '<a href="https://wuzzuf.net/jobs/p/Xy9Zw-QA-Engineer-Vertex-Technologies-Cairo-Egypt?utm=x">'
-            '<img src="logo.png"></a>'
-            '<a href="https://wuzzuf.net/jobs/p/Xy9Zw-QA-Engineer-Vertex-Technologies-Cairo-Egypt">QA Engineer</a>'
-            '<a href="https://wuzzuf.net/jobs/p/Xy9Zw-QA-Engineer-Vertex-Technologies-Cairo-Egypt">View job</a>'
-            f'<a href="https://click.example.com/r?u={tracked}">Software Tester</a>'
-            '<a href="https://wuzzuf.net/explore">More jobs</a>')
-        jobs = {j["id"]: j for j in w.wuzzuf_email_parse(self.mail(body))}
-        self.assertEqual(set(jobs), {"wuzzuf:Xy9Zw", "wuzzuf:Ab12Cd"})
-        qa = jobs["wuzzuf:Xy9Zw"]
-        self.assertEqual(qa["title"], "QA Engineer")  # not 'View job', not the image link
-        self.assertEqual(qa["url"], "https://wuzzuf.net/jobs/p/Xy9Zw-QA-Engineer-Vertex-Technologies-Cairo-Egypt")
-        self.assertEqual(jobs["wuzzuf:Ab12Cd"]["title"], "Software Tester")
-        self.assertEqual(qa["posted"].hour, 12)  # Cairo time
-        self.assertNotIn("named", qa)
-        self.assertIsNone(w.skip_reason({**qa, "years": None}, CFG, F))
-
-    def test_plain_text_only_link_uses_slug(self):
-        msg = self.mail("<p>no links</p>", "New: https://wuzzuf.net/jobs/p/Qq1-Test-Automation-Engineer-X-Giza-Egypt")
-        (job,) = w.wuzzuf_email_parse(msg)
-        self.assertEqual(job["title"], "Test Automation Engineer X Giza Egypt")
-
-    def test_not_set_up(self):
-        self.assertEqual(w.wuzzuf_email_jobs({}, CFG), [])
-
-
 if __name__ == "__main__":
     unittest.main(verbosity=1)

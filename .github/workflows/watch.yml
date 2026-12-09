@@ -35,8 +35,6 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          WUZZUF_IMAP_USER: ${{ secrets.WUZZUF_IMAP_USER }}
-          WUZZUF_IMAP_PASSWORD: ${{ secrets.WUZZUF_IMAP_PASSWORD }}
         run: python job_watcher.py ${{ inputs.test_message && '--test' || '' }}
 
       - name: Alert on failure
