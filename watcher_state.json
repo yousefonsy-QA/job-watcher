@@ -1,13 +1,13 @@
 {
   "boards_last_fetch": "2026-12-10T19:00",
   "health": {
-    "bad_streak": 0,
+    "bad_streak": 1,
     "alerted_at": null,
     "alerted_kinds": []
   },
   "local_heartbeat_utc": "2026-10-31T15:51+00:00",
   "linkedin_last_fetch": {
-    "Egypt": "2026-12-10T17:00+00:00",
+    "Egypt": "2026-12-10T17:30+00:00",
     "Saudi Arabia": "2026-12-10T16:30+00:00",
     "United Arab Emirates": "2026-12-10T17:00+00:00",
     "Qatar": "2026-12-10T17:00+00:00",
