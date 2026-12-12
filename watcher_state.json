@@ -1,5 +1,5 @@
 {
-  "boards_last_fetch": "2026-12-12T19:00",
+  "boards_last_fetch": "2026-12-12T20:00",
   "health": {
     "bad_streak": 0,
     "alerted_at": null,
@@ -7,10 +7,10 @@
   },
   "local_heartbeat_utc": "2026-10-31T15:51+00:00",
   "linkedin_last_fetch": {
-    "Egypt": "2026-12-12T17:30+00:00",
+    "Egypt": "2026-12-12T18:00+00:00",
     "Saudi Arabia": "2026-12-12T17:30+00:00",
     "United Arab Emirates": "2026-12-12T17:30+00:00",
-    "Qatar": "2026-12-12T15:30+00:00",
-    "Kuwait": "2026-12-12T15:30+00:00"
+    "Qatar": "2026-12-12T18:00+00:00",
+    "Kuwait": "2026-12-12T18:00+00:00"
   }
 }
