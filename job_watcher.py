@@ -25,6 +25,7 @@ Settings: watcher_config.json. Secrets: environment variables (GitHub Actions se
 or .env in this folder (git-ignored).
 """
 import html
+import http.client
 import json
 import os
 import re
@@ -159,7 +160,7 @@ def http_get(url: str, retries: int = 2) -> str | None:
                 return None
             if e.code in (400, 403, 404, 410):
                 return None
-        except (urllib.error.URLError, TimeoutError):
+        except (OSError, http.client.HTTPException):  # timeouts and dropped connections
             time.sleep(5)
     return None
 
