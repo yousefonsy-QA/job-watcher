@@ -1,20 +1,16 @@
 {
-  "boards_last_fetch": "2026-12-14T20:05",
+  "boards_last_fetch": "2026-12-14T21:05",
   "health": {
-    "bad_streak": 28,
-    "alerted_at": "2026-12-14T17:05",
-    "alerted_kinds": [
-      "LinkedIn answered only 0",
-      "LinkedIn answered only 1",
-      "LinkedIn answered only 2"
-    ]
+    "bad_streak": 0,
+    "alerted_at": null,
+    "alerted_kinds": []
   },
-  "local_heartbeat_utc": "2026-12-14T18:50+00:00",
+  "local_heartbeat_utc": "2026-12-14T19:06+00:00",
   "linkedin_last_fetch": {
-    "Egypt": "2026-12-14T18:50+00:00",
-    "Saudi Arabia": "2026-12-14T18:06+00:00",
-    "United Arab Emirates": "2026-12-14T15:50+00:00",
-    "Qatar": "2026-12-14T11:00+00:00",
+    "Egypt": "2026-12-14T19:05+00:00",
+    "Saudi Arabia": "2026-12-14T19:05+00:00",
+    "United Arab Emirates": "2026-12-14T19:05+00:00",
+    "Qatar": "2026-12-14T19:05+00:00",
     "Kuwait": "2026-12-14T11:00+00:00"
   }
 }
