@@ -12601,5 +12601,26 @@
     "scouted_date": "2026-12-13",
     "record_file": "",
     "notes": "SKIP (watcher): not remote (remote-only country). Be among the first 25 applicants"
+  },
+  {
+    "watcher_id": "remoteok:1138946",
+    "job_id": "one_oteok1138946",
+    "job_title": "Marketing QA Specialist",
+    "company": "ONE",
+    "location": "US Only",
+    "posted_at": "2026-12-14T19:40",
+    "job_url": "https://remoteOK.com/remote-jobs/remote-marketing-qa-specialist-one-1138946",
+    "alt_url": "",
+    "source": "Remote OK (watcher)",
+    "employment_type": "UNKNOWN",
+    "status": "SKIPPED",
+    "match_score": "N/A",
+    "opportunity_score": "N/A",
+    "wishlist": "No",
+    "salary": "UNKNOWN",
+    "easy_apply": "UNKNOWN",
+    "scouted_date": "2026-12-15",
+    "record_file": "",
+    "notes": "SKIP (watcher): remote only for US Only. Remote. "
   }
 ]
