@@ -13399,5 +13399,26 @@
     "scouted_date": "2026-12-24",
     "record_file": "",
     "notes": "SKIP (watcher): non-software domain. Be among the first 25 applicants"
+  },
+  {
+    "watcher_id": "4504972907",
+    "job_id": "ampstek_4504972907",
+    "job_title": "Performance Testing",
+    "company": "Ampstek",
+    "location": "Dubai, United Arab Emirates",
+    "posted_at": "2026-12-24T12:06",
+    "job_url": "https://ae.linkedin.com/jobs/view/performance-testing-at-ampstek-4504972907",
+    "alt_url": "",
+    "source": "LinkedIn (watcher)",
+    "employment_type": "Contract",
+    "status": "SKIPPED",
+    "match_score": "N/A",
+    "opportunity_score": "N/A",
+    "wishlist": "No",
+    "salary": "UNKNOWN",
+    "easy_apply": "UNKNOWN",
+    "scouted_date": "2026-12-24",
+    "record_file": "",
+    "notes": "SKIP (watcher): not remote (remote-only country). Be among the first 25 applicants"
   }
 ]
