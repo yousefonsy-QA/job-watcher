@@ -1,7 +1,7 @@
 {
   "boards_last_fetch": "2026-12-31T20:30",
   "health": {
-    "bad_streak": 58,
+    "bad_streak": 59,
     "alerted_at": "2026-12-31T11:00",
     "alerted_kinds": [
       "LinkedIn answered only 0",
