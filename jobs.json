@@ -13903,5 +13903,26 @@
     "scouted_date": "2026-12-29",
     "record_file": "",
     "notes": "SKIP (watcher): not remote (remote-only country). Be among the first 25 applicants"
+  },
+  {
+    "watcher_id": "4508200121",
+    "job_id": "fnrco_4508200121",
+    "job_title": "Quality Assurance Engineer",
+    "company": "FNRCO",
+    "location": "Eastern, Saudi Arabia",
+    "posted_at": "2027-01-02T18:00",
+    "job_url": "https://sa.linkedin.com/jobs/view/quality-assurance-engineer-at-fnrco-4508200121",
+    "alt_url": "",
+    "source": "LinkedIn (watcher)",
+    "employment_type": "Full-time",
+    "status": "SKIPPED",
+    "match_score": "N/A",
+    "opportunity_score": "N/A",
+    "wishlist": "No",
+    "salary": "UNKNOWN",
+    "easy_apply": "UNKNOWN",
+    "scouted_date": "2027-01-02",
+    "record_file": "",
+    "notes": "SKIP (watcher): not remote (remote-only country). 42 applicants"
   }
 ]
